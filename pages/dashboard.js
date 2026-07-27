@@ -58,7 +58,9 @@ async function renderDashboard() {
     // Days since last DCA
     const myDcas = allDcas.filter(d => d.candidate_id === c.id);
     if (myDcas.length > 0) {
-      const lastDate = new Date(myDcas[0].incident_date);
+      // Parse date-only string safely to avoid UTC/local timezone rollback
+      const [y, m, d] = myDcas[0].incident_date.split('-').map(Number);
+      const lastDate = new Date(y, m - 1, d);
       const daysSince = Math.floor((Date.now() - lastDate.getTime()) / 86400000);
       if (daysSince > 21) {
         flags.push({ level: 'amber', text: `No DCA in ${daysSince} days` });
