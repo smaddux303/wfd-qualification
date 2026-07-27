@@ -33,6 +33,13 @@
 // v1.5.1 — FTI assignment audit trail: every assignment change (self-assign,
 //          unassign, admin reassignment) is automatically logged by database
 //          trigger with who/when/from/to, and displayed on the Phase Log page.
+// v1.5.2 — Fixed a timezone bug where all dates (hours log, DCA history,
+//          phase transitions, exports, etc.) displayed one day earlier than
+//          entered. Root cause: date-only strings were being parsed as UTC
+//          midnight and then rendered in local time, rolling the date back
+//          for any timezone behind UTC (e.g. Mountain Time). formatDate() now
+//          parses year/month/day directly rather than relying on the Date
+//          constructor's UTC interpretation.
 
 const DOMAIN_LABELS = {
   d1: 'Patient Assessment',
