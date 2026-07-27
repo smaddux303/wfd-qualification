@@ -254,7 +254,16 @@ function alertHTML(type, msg) {
 
 function formatDate(str) {
   if (!str) return '—';
-  return new Date(str).toLocaleDateString('en-US', { month:'short', day:'numeric', year:'numeric' });
+  // Date-only strings (YYYY-MM-DD) from <input type="date"> and Postgres date
+  // columns get parsed as UTC midnight by JS. Converting that to local time
+  // (e.g. Mountain Time) rolls the date back by one day. Fix: parse the
+  // year/month/day parts directly and build a local-time Date, bypassing
+  // the UTC interpretation entirely.
+  const datePart = str.split('T')[0]; // strip any time component if present
+  const [year, month, day] = datePart.split('-').map(Number);
+  if (!year || !month || !day) return '—';
+  const localDate = new Date(year, month - 1, day); // local midnight, not UTC
+  return localDate.toLocaleDateString('en-US', { month:'short', day:'numeric', year:'numeric' });
 }
 
 function tabRow(tabs, activeKey) {
