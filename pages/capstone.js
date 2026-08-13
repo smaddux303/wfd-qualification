@@ -211,6 +211,7 @@ async function saveCapstone(existingId) {
   const missingEl = document.getElementById('cap-missing-docs');
   errEl.style.display = 'none';
   missingEl.style.display = 'none';
+  missingEl.className = 'alert alert-error'; // reset in case a prior confirmation panel styled it green
 
   const date   = document.getElementById('cap-date').value;
   const result = document.getElementById('cap-result').value;
@@ -246,16 +247,27 @@ async function saveCapstone(existingId) {
       return;
     }
 
-    // All exit documentation complete — require explicit confirmation
-    const confirmed = confirm(
-      `All Section 3.7 exit documentation requirements are met.\n\n` +
-      `You are about to qualify ${displayName(selectedCandidate)} as a WFD Fire Paramedic. ` +
-      `This will exit them from active candidate status and move their full record to Program History.\n\n` +
-      `This is a significant personnel action. An admin can reverse it later if needed, but it should not ` +
-      `be treated as routine.\n\nConfirm qualification?`
-    );
-
-    if (!confirmed) return;
+    // All exit documentation complete — show an in-app confirmation panel
+    // instead of a native browser confirm() dialog
+    if (!document.getElementById('qualify-confirmed-flag')) {
+      missingEl.className = 'alert alert-success';
+      missingEl.innerHTML = `
+        <strong>✓ All Section 3.7 exit documentation requirements are met.</strong>
+        <p style="margin:8px 0">
+          Saving this record will qualify <strong>${displayName(selectedCandidate)}</strong> as a WFD Fire Paramedic,
+          effective <strong>${formatDate(date)}</strong>, signed off by <strong>${displayName(currentProfile)}</strong>.
+          This exits them from active candidate status and moves their full record to Program History.
+        </p>
+        <p style="margin-bottom:10px;font-size:12px">This is a significant personnel action. An admin can reverse it later if needed, but it should not be treated as routine.</p>
+        <div style="display:flex;gap:8px">
+          <button class="btn btn-primary btn-sm" id="qualify-confirmed-flag" onclick="saveCapstone('${existingId||''}')">Confirm and qualify candidate</button>
+          <button class="btn btn-sm" onclick="document.getElementById('cap-missing-docs').style.display='none'">Cancel</button>
+        </div>
+      `;
+      missingEl.style.display = 'block';
+      missingEl.scrollIntoView({ behavior: 'smooth' });
+      return;
+    }
   }
 
   const payload = {
@@ -301,7 +313,8 @@ async function saveCapstone(existingId) {
   if (result === 'pass') {
     const { error: qualError } = await qualifyCandidate(
       selectedCandidate.id,
-      existingId || savedRecord?.id
+      date,               // the evaluation date entered on the form — the actual graduation date
+      currentProfile.id   // the SAM Officer signing off, captured at save time
     );
     if (qualError) {
       errEl.textContent = 'Evaluation saved, but qualification status update failed: ' + qualError.message;
