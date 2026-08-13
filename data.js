@@ -40,6 +40,14 @@
 //          for any timezone behind UTC (e.g. Mountain Time). formatDate() now
 //          parses year/month/day directly rather than relying on the Date
 //          constructor's UTC interpretation.
+// v1.5.3 — Fixed qualification (graduation) capture: qualified_at now stores
+//          the actual IPE evaluation date entered on the form rather than
+//          the moment the save button was clicked, and qualified_by is
+//          explicitly the signing SAM Officer. Replaced the native browser
+//          confirm() popup with an in-app confirmation panel that clearly
+//          states the graduation date and signer before committing. Program
+//          History detail view now correctly displays both (previously
+//          silently blank due to a missing join).
 
 const DOMAIN_LABELS = {
   d1: 'Patient Assessment',
