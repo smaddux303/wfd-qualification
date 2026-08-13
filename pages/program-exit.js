@@ -56,11 +56,13 @@ async function checkExitDocumentation(candidateId) {
 }
 
 // ── Qualify candidate (the actual exit action) ─────────────────
-async function qualifyCandidate(candidateId, ipeRecordId) {
+// graduationDate is the actual evaluation date entered on the IPE form —
+// not the moment the save button was clicked, which may be days later.
+async function qualifyCandidate(candidateId, graduationDate, signedOffBy) {
   const { error } = await db.from('candidates').update({
     program_status: 'qualified',
-    qualified_at:   new Date().toISOString(),
-    qualified_by:   currentProfile.id
+    qualified_at:   graduationDate, // date of the evaluation itself
+    qualified_by:   signedOffBy      // the SAM Officer who conducted/signed the IPE
   }).eq('id', candidateId);
 
   return { error };
@@ -147,6 +149,14 @@ async function openHistoryCandidate(id) {
   const { candidate, avg, dcas, gaps } = await getCandidateData(id);
   selectedCandidate = candidate;
 
+  // getCandidateData() doesn't join qualified_by — fetch it separately here
+  let qualifier = null;
+  if (candidate.qualified_by) {
+    const { data } = await db.from('profiles').select('first_name,last_name').eq('id', candidate.qualified_by).single();
+    qualifier = data;
+  }
+  candidate.qualifier = qualifier;
+
   setMain(`<div class="page">
     <button class="btn btn-sm back-btn" onclick="renderProgramHistory()">← Program History</button>
 
@@ -155,7 +165,7 @@ async function openHistoryCandidate(id) {
       <span style="font-family:var(--mono);font-size:11px;color:var(--green);border:1px solid rgba(62,207,142,0.3);background:rgba(62,207,142,0.1);padding:3px 10px;border-radius:20px">QUALIFIED — WFD Fire Paramedic</span>
     </div>
 
-    ${alertHTML('info', `Qualified on ${formatDate(candidate.qualified_at)}. This candidate has exited the active qualification program. Full record retained per Manual Section 3.9.7.`)}
+    ${alertHTML('info', `<strong>Qualified as a WFD Fire Paramedic on ${formatDate(candidate.qualified_at)}</strong>, signed off by ${candidate.qualifier ? displayName(candidate.qualifier) : 'unknown'}. This candidate has exited the active qualification program. Full record retained per Manual Section 3.9.7.`)}
 
     <div class="card">
       <div class="card-title">Download full program record</div>
