@@ -34,7 +34,7 @@ async function renderAdmin() {
       </td>
       <td style="font-size:12px;color:var(--muted)">${p.shift||'—'}</td>
       <td style="white-space:nowrap">
-        <button class="btn btn-sm" onclick="editProfile('${p.id}','${p.first_name||''}','${p.last_name||''}','${p.role}','${p.shift||''}',${p.acting_sam===true})">Edit</button>
+        <button class="btn btn-sm" onclick="editProfile('${p.id}')">Edit</button>
         <button class="btn btn-sm btn-danger" style="margin-left:4px" onclick="deleteProfile('${p.id}','${displayName(p)}')">Delete</button>
       </td>
     </tr>`;
@@ -541,13 +541,17 @@ async function saveEditCandidate() {
 }
 
 // ── Edit profile ───────────────────────────────────────────────
-function editProfile(id, firstName, lastName, role, shift, actingSam) {
-  document.getElementById('edit-prof-id').value         = id;
-  document.getElementById('edit-prof-first').value      = firstName;
-  document.getElementById('edit-prof-last').value       = lastName;
-  document.getElementById('edit-prof-role').value       = role;
-  document.getElementById('edit-prof-shift').value      = shift;
-  document.getElementById('edit-prof-acting-sam').value = actingSam ? 'true' : 'false';
+// Takes only the id and loads the row, so names containing quotes or
+// apostrophes (e.g. Eric "Odie" Roth) can't break the inline onclick handler.
+async function editProfile(id) {
+  const { data: p, error } = await db.from('profiles').select('*').eq('id', id).single();
+  if (error || !p) { alert('Could not load profile: ' + (error?.message || 'not found')); return; }
+  document.getElementById('edit-prof-id').value         = p.id;
+  document.getElementById('edit-prof-first').value      = p.first_name || '';
+  document.getElementById('edit-prof-last').value       = p.last_name || '';
+  document.getElementById('edit-prof-role').value       = p.role;
+  document.getElementById('edit-prof-shift').value      = p.shift || '';
+  document.getElementById('edit-prof-acting-sam').value = p.acting_sam === true ? 'true' : 'false';
   document.getElementById('edit-profile-panel').style.display = 'block';
   document.getElementById('edit-profile-panel').scrollIntoView({ behavior:'smooth' });
 }
