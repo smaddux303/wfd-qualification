@@ -53,6 +53,9 @@
 //          could sign the user straight into the app without ever prompting
 //          for a new password, leaving their old (forgotten) password in
 //          place and locking them out once the session ended.
+//          Also fixed the Admin > Edit profile button doing nothing for
+//          members whose names contain quotes (e.g. Eric "Odie" Roth); the
+//          button now passes only the profile id and loads the row itself.
 
 const DOMAIN_LABELS = {
   d1: 'Patient Assessment',
