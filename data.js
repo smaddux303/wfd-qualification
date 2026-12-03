@@ -48,6 +48,11 @@
 //          states the graduation date and signer before committing. Program
 //          History detail view now correctly displays both (previously
 //          silently blank due to a missing join).
+// v1.5.4 — Fixed password reset: opening a "Forgot password" email link now
+//          always shows the set-new-password screen. Previously the link
+//          could sign the user straight into the app without ever prompting
+//          for a new password, leaving their old (forgotten) password in
+//          place and locking them out once the session ended.
 
 const DOMAIN_LABELS = {
   d1: 'Patient Assessment',
