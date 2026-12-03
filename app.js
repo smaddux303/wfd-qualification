@@ -1,5 +1,10 @@
 // WFD App — Core shell, auth, navigation, shared utilities
 
+// Detect a password-recovery link BEFORE the Supabase client initializes,
+// because the client consumes and clears the URL hash on startup. While this
+// flag is true the app must show the set-password screen and never the app shell.
+let recoveryMode = /(^|[#&?])type=recovery(&|$)/.test(window.location.hash + '&' + window.location.search);
+
 const { createClient } = supabase;
 const db = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
@@ -14,7 +19,9 @@ let historyChart      = null;
 window.addEventListener('DOMContentLoaded', async () => {
   const { data: { session } } = await db.auth.getSession();
 
-  if (session) {
+  if (recoveryMode) {
+    showResetPassword();
+  } else if (session) {
     currentUser = session.user;
     await loadProfile();
     showApp();
@@ -24,9 +31,12 @@ window.addEventListener('DOMContentLoaded', async () => {
 
   db.auth.onAuthStateChange(async (event, session) => {
     if (event === 'PASSWORD_RECOVERY') {
+      recoveryMode = true;
       showResetPassword();
       return;
     }
+    // Hold on the reset screen until the new password is saved
+    if (recoveryMode && session) return;
     if (session) {
       currentUser = session.user;
       await loadProfile();
@@ -138,7 +148,13 @@ async function handleResetPassword() {
   } else {
     sucEl.textContent = 'Password updated. Signing you in…';
     sucEl.style.display = 'block';
-    setTimeout(() => showApp(), 1500);
+    recoveryMode = false;
+    try { history.replaceState(null, '', window.location.pathname); } catch (e) {}
+    const { data: { session } } = await db.auth.getSession();
+    if (session) currentUser = session.user;
+    setTimeout(async () => {
+      if (currentUser) { await loadProfile(); showApp(); } else { showAuth(); }
+    }, 1500);
   }
 }
 
